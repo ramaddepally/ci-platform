@@ -1,0 +1,78 @@
+name: Reusable Python Tests
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: Operating System
+        required: false
+        type: string
+        default: ubuntu-latest
+      python-version:
+        description: Python Version to test with
+        required: true
+        type: string
+      enable-cache:
+        description: Enable dependency caching
+        required: false
+        type: boolean
+        default: true
+    outputs:
+      python-version:
+        description: Actual installed Python version
+        value: ${{ jobs.run-tests.outputs.python_version }}
+    secrets:
+      api-token:
+        description: Token for accessing api
+        required: false
+
+jobs:
+  run-tests:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 10
+    outputs:
+      python_version: ${{ steps.runtime.ourputs.version}}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup python with cache
+        if: inputs.enable-cache
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Setup python wihtout cache
+        if: '!inputs.enable-cache'
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m pytest -v
+
+      - name: Capture python version
+        run: |
+          VERSION=$(python -c 'import platform; print(platform.python_version())')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Verify optional credentials
+        shell: bash
+        env:
+          API_TOKEN: ${{ secrets.api-token }}
+        run: |
+          if [[ -n "$API_TOKEN" ]]; then
+            echo "Authentication token is available"
+          else
+            echo "No authentication token supplied"
+          fi
+
+
+
+
+
+
