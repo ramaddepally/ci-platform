@@ -36,21 +36,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup python with cache
-        if: inputs.enable-cache
-        uses: actions/setup-python@v6
+      - name: Setup Python environment
+        id: setup
+        uses: ramaddepally/ci-platform/.github/actions/setup-python-environment@actions-v1
         with:
           python-version: ${{ inputs.python-version }}
-          cache: pip
-
-      - name: Setup python wihtout cache
-        if: '!inputs.enable-cache'
-        uses: actions/setup-python@v6
-        with:
-          python-version: ${{ inputs.python-version }}
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+          enable-cache: ${{ inputs.enable-cache }}
 
       - name: Run unit tests
         run: python -m pytest -v
